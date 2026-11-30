@@ -3,7 +3,7 @@ import type { ServerType } from './types';
 export const DEFAULT_DOCKER_COMMAND = 'docker compose up -d';
 export const DEFAULT_DOCKER_STOP_COMMAND = 'docker compose down';
 export function isServerType(value: unknown): value is ServerType {
-	return value === 'python' || value === 'node';
+	return value === 'python' || value === 'node' || value === 'yarn';
 }
 
 export function isValidPort(port: number): boolean {
@@ -30,8 +30,11 @@ export function buildStartCommand(serverType: ServerType): string {
 	if (serverType === 'node') {
 		return 'npm run dev';
 	}
+	if (serverType === 'yarn') {
+		return 'yarn dev';
+	}
 	throw new Error(
-		`building start command: unknown server type ${JSON.stringify(serverType)}; expected "python" or "node"`
+		`building start command: unknown server type ${JSON.stringify(serverType)}; expected "python", "node" or "yarn"`
 	);
 }
 

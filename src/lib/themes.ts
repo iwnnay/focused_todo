@@ -57,6 +57,14 @@ const sharedTokens: Record<string, string> = {
 
 	danger: '#fca5a5',
 
+	'git-added': 'var(--diff-add-strong)',
+	'git-deleted': 'var(--diff-del-strong)',
+	'git-modified': 'var(--changed)',
+	'git-renamed': 'var(--changed)',
+	'git-untracked': 'var(--diff-untracked-text)',
+	'git-conflicted': 'var(--danger)',
+	'git-ignored': 'var(--text-ghost)',
+
 	'syntax-keyword': '#f472b6',
 	'syntax-builtin': '#fb923c',
 	'syntax-string': '#86efac',

@@ -2,18 +2,26 @@
 	import { onMount, tick, untrack } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
 	import Modal from '$lib/components/Modal.svelte';
+	import CodeEditor from '$lib/components/code-editor/CodeEditor.svelte';
 	import { codeSearchApi } from '$lib/code-search-api';
+	import { fileApi } from '$lib/file-api';
 	import { projectsManager } from '$lib/projects-manager.svelte';
 	import type { CodeSearchMatch } from '$lib/server/code-search';
+	import type {
+		EditorDocument,
+		KeyedEditorReveal
+	} from '$lib/components/code-editor/code-editor-binding';
 
 	let {
 		projectId,
 		initialQuery,
-		onClose
+		onClose,
+		onOpenMatch
 	}: {
 		projectId: string;
 		initialQuery: string;
 		onClose: () => void;
+		onOpenMatch?: (match: CodeSearchMatch) => void;
 	} = $props();
 
 	const searchDelayMs = 250;
@@ -30,15 +38,16 @@
 	let searching = $state(false);
 	let searchError = $state('');
 	let selectedIndex = $state(-1);
-	let previewLines = $state<string[]>([]);
+	let previewFile = $state<EditorDocument | null>(null);
+	let previewReveal = $state<KeyedEditorReveal | null>(null);
 	let previewLoading = $state(false);
 	let previewError = $state('');
 	let searchInput = $state<HTMLInputElement | null>(null);
-	let previewPane = $state<HTMLElement | null>(null);
 	let resultsPane = $state<HTMLElement | null>(null);
 	let searchToken = 0;
 	let previewToken = 0;
-	const fileCache = new SvelteMap<string, string[]>();
+	let revealNonce = 0;
+	const fileContents = new SvelteMap<string, string>();
 
 	const selectedMatch = $derived(matches[selectedIndex] ?? null);
 	const activeQuery = $derived(searchText.trim() ? searchText : '');
@@ -64,12 +73,6 @@
 		return parts;
 	};
 
-	const scrollPreviewToLine = async (line: number) => {
-		await tick();
-		const target = previewPane?.querySelector<HTMLElement>(`[data-line="${line}"]`);
-		target?.scrollIntoView({ block: 'center' });
-	};
-
 	const scrollResultIntoView = async () => {
 		await tick();
 		resultsPane
@@ -77,28 +80,36 @@
 			?.scrollIntoView({ block: 'nearest' });
 	};
 
+	const showPreview = (match: CodeSearchMatch, content: string) => {
+		revealNonce += 1;
+		previewFile = { key: match.path, filePath: match.path, doc: content, readOnly: true };
+		previewReveal = {
+			key: match.path,
+			line: match.line,
+			column: match.column,
+			nonce: revealNonce
+		};
+	};
+
 	const loadPreview = async (match: CodeSearchMatch) => {
 		const token = ++previewToken;
-		const cached = fileCache.get(match.path);
+		const cached = fileContents.get(match.path);
 		previewError = '';
-		if (cached) {
-			previewLines = cached;
+		if (cached !== undefined) {
 			previewLoading = false;
-			await scrollPreviewToLine(match.line);
+			showPreview(match, cached);
 			return;
 		}
 		previewLoading = true;
 		try {
-			const file = await codeSearchApi.file(projectId, match.path);
-			const lines = file.content.split('\n');
-			fileCache.set(match.path, lines);
-			if (token !== previewToken) {
-				return;
+			const file = await fileApi.read(projectId, match.path);
+			fileContents.set(match.path, file.content);
+			if (token === previewToken) {
+				showPreview(match, file.content);
 			}
-			previewLines = lines;
 		} catch (caught) {
 			if (token === previewToken) {
-				previewLines = [];
+				previewFile = null;
 				previewError = `loading preview of ${match.path}: ${(caught as Error).message}`;
 			}
 		} finally {
@@ -106,8 +117,11 @@
 				previewLoading = false;
 			}
 		}
-		if (token === previewToken) {
-			await scrollPreviewToLine(match.line);
+	};
+
+	const openMatch = (match: CodeSearchMatch | null) => {
+		if (match && onOpenMatch) {
+			onOpenMatch(match);
 		}
 	};
 
@@ -144,7 +158,7 @@
 			testsExcluded = result.testsExcluded;
 			truncated = result.truncated;
 			selectedIndex = -1;
-			previewLines = [];
+			previewFile = null;
 			previewError = '';
 		} catch (caught) {
 			if (token === searchToken) {
@@ -176,6 +190,9 @@
 		} else if (event.key === 'Enter' && selectedIndex === -1 && matches.length > 0) {
 			event.preventDefault();
 			selectMatch(0);
+		} else if (event.key === 'Enter' && selectedMatch && onOpenMatch) {
+			event.preventDefault();
+			openMatch(selectedMatch);
 		}
 	};
 
@@ -260,6 +277,7 @@
 						class:selected={matchIndex === selectedIndex}
 						data-result={matchIndex}
 						onclick={() => selectMatch(matchIndex)}
+						ondblclick={() => openMatch(match)}
 					>
 						<span class="result-path"
 							>{match.path}<span class="result-line">:{match.line}</span></span
@@ -279,7 +297,7 @@
 			{/if}
 		</div>
 
-		<div class="preview" bind:this={previewPane}>
+		<div class="preview">
 			{#if !selectedMatch}
 				<div class="msg">Select a result to preview the file.</div>
 			{:else if previewError}
@@ -287,26 +305,16 @@
 			{:else if previewLoading}
 				<div class="msg">Loading {selectedMatch.path}…</div>
 			{:else}
-				<div class="preview-head">{selectedMatch.path}</div>
-				<table class="preview-table">
-					<tbody>
-						{#each previewLines as lineText, lineIndex (lineIndex)}
-							<tr
-								class="preview-row"
-								class:current={lineIndex + 1 === selectedMatch.line}
-								data-line={lineIndex + 1}
-							>
-								<td class="preview-ln">{lineIndex + 1}</td>
-								<td class="preview-code"
-									>{#each splitOnQuery(lineText, activeQuery) as part, partIndex (partIndex)}{#if part.hit}<mark
-												class="hit">{part.text}</mark
-											>{:else}{part.text}{/if}{/each}</td
-								>
-							</tr>
-						{/each}
-					</tbody>
-				</table>
+				<div class="preview-head">
+					<span class="preview-path">{selectedMatch.path}</span>
+					{#if onOpenMatch}
+						<button class="open-btn" onclick={() => openMatch(selectedMatch)}>Open</button>
+					{/if}
+				</div>
 			{/if}
+			<div class="preview-editor" class:hidden={!selectedMatch || !!previewError || previewLoading}>
+				<CodeEditor file={previewFile} reveal={previewReveal} highlightTerm={activeQuery || null} />
+			</div>
 		</div>
 	</div>
 </Modal>
@@ -432,51 +440,50 @@
 	.preview {
 		flex: 1;
 		min-height: 0;
-		overflow: auto;
+		display: flex;
+		flex-direction: column;
 		background: var(--bg-2);
 	}
 
 	.preview-head {
-		position: sticky;
-		top: 0;
-		z-index: 1;
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
 		padding: 0.375rem 1rem;
 		background: var(--surface-2);
 		border-bottom: 1px solid var(--border);
 		color: var(--text-2);
 		font-family: 'Courier New', monospace;
 		font-size: 0.75rem;
+		flex-shrink: 0;
 	}
 
-	.preview-table {
-		border-collapse: collapse;
-		font-family: 'Courier New', monospace;
-		font-size: 0.8rem;
-		line-height: 1.45;
+	.preview-path {
+		flex: 1;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
-	.preview-row.current {
+	.open-btn {
+		padding: 0.15rem 0.625rem;
+		border: 1px solid var(--accent-muted);
+		border-radius: 4px;
 		background: var(--accent-bg);
-	}
-
-	.preview-row.current .preview-ln {
 		color: var(--accent);
+		font-size: 0.75rem;
 	}
 
-	.preview-ln {
-		padding: 0 0.75rem 0 1rem;
-		text-align: right;
-		color: var(--text-ghost);
-		user-select: none;
-		vertical-align: top;
-		font-variant-numeric: tabular-nums;
+	.preview-editor {
+		flex: 1;
+		min-height: 0;
+		display: flex;
+		flex-direction: column;
 	}
 
-	.preview-code {
-		padding-right: 1rem;
-		color: var(--diff-context-text, var(--text));
-		white-space: pre;
-		tab-size: 4;
+	.preview-editor.hidden {
+		display: none;
 	}
 
 	.msg {

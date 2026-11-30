@@ -7,6 +7,9 @@ export default defineConfig({
 	optimizeDeps: {
 		exclude: ['better-sqlite3']
 	},
+	ssr: {
+		external: ['svelte2tsx', 'typescript']
+	},
 	test: {
 		expect: { requireAssertions: true },
 		projects: [

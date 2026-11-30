@@ -2,7 +2,8 @@ import type { ManagedServer, ServerStatus, ServerType } from './types';
 
 export const SERVER_TYPE_TAGS: Record<ServerType, string> = {
 	python: 'python',
-	node: 'npm'
+	node: 'npm',
+	yarn: 'yarn'
 };
 
 /** A live port counts as running even when the recorded pid does not answer. */

@@ -9,6 +9,7 @@
 	const navItems = [
 		{ href: '/', label: 'Dashboard' },
 		{ href: '/bookmarks', label: 'Bookmarks' },
+		{ href: '/ide', label: 'IDE' },
 		{ href: '/diff', label: 'Diff' },
 		{ href: '/full-review', label: 'Full Review' },
 		{ href: '/compare', label: 'Compare' },

@@ -7,8 +7,10 @@ import { DEFAULT_DOCKER_COMMAND, isValidPort } from '$lib/start-command';
 /** Presence of this file means the project is launched with `uv run start_server`. */
 const PYTHON_MARKER = 'pyproject.toml';
 
-/** Presence of this file means the project is launched with `npm run dev`. */
+/** Presence of this file means a Node project, launched with `npm run dev` unless a `yarn.lock` sits beside it. */
 const NODE_MARKER = 'package.json';
+
+const yarnMarker = 'yarn.lock';
 
 /** Any of these means the project keeps its resources in Docker Compose. */
 const DOCKER_MARKERS = [
@@ -187,9 +189,10 @@ export async function detectServer(directory: string): Promise<ServerDetection> 
 		return detection;
 	}
 
-	const [hasPython, hasNode] = await Promise.all([
+	const [hasPython, hasNode, hasYarnLock] = await Promise.all([
 		fileExists(absolute, PYTHON_MARKER),
-		fileExists(absolute, NODE_MARKER)
+		fileExists(absolute, NODE_MARKER),
+		fileExists(absolute, yarnMarker)
 	]);
 
 	if (hasPython) {
@@ -198,9 +201,12 @@ export async function detectServer(directory: string): Promise<ServerDetection> 
 	}
 	if (hasNode) {
 		if (detection.serverType === null) {
-			detection.serverType = 'node';
+			detection.serverType = hasYarnLock ? 'yarn' : 'node';
 		}
 		detection.markers.push(NODE_MARKER);
+		if (hasYarnLock) {
+			detection.markers.push(yarnMarker);
+		}
 	}
 
 	const dockerFiles = await Promise.all(

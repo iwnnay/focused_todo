@@ -17,6 +17,10 @@ describe('buildStartCommand', () => {
 		expect(buildStartCommand('node')).toBe('npm run dev');
 	});
 
+	it('starts a yarn project with the yarn dev script', () => {
+		expect(buildStartCommand('yarn')).toBe('yarn dev');
+	});
+
 	it('rejects an unknown server type', () => {
 		expect(() => buildStartCommand('ruby' as 'node')).toThrow(/unknown server type/);
 	});
@@ -29,6 +33,10 @@ describe('describeStartCommand', () => {
 
 	it('shows the env prefix a node server will be launched with', () => {
 		expect(describeStartCommand('node', 7010)).toBe('PORT=7010 npm run dev');
+	});
+
+	it('shows the env prefix a yarn server will be launched with', () => {
+		expect(describeStartCommand('yarn', 5173)).toBe('PORT=5173 yarn dev');
 	});
 });
 
@@ -75,9 +83,10 @@ describe('parsePort', () => {
 });
 
 describe('isServerType', () => {
-	it('accepts the two supported types', () => {
+	it('accepts the three supported types', () => {
 		expect(isServerType('python')).toBe(true);
 		expect(isServerType('node')).toBe(true);
+		expect(isServerType('yarn')).toBe(true);
 	});
 
 	it('rejects anything else', () => {

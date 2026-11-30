@@ -35,7 +35,7 @@ function toManagedServer(row: ManagedServerRow): ManagedServer {
 	if (!isServerType(row.serverType)) {
 		throw new Error(
 			`reading managed server ${row.id} ("${row.alias}"): stored server_type ` +
-				`${JSON.stringify(row.serverType)} is not one of "python" | "node"`
+				`${JSON.stringify(row.serverType)} is not one of "python" | "node" | "yarn"`
 		);
 	}
 	return { ...row, serverType: row.serverType };

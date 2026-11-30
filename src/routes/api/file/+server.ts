@@ -4,13 +4,9 @@ import { readFileSync } from 'fs';
 import { spawnSync } from 'child_process';
 import { resolveProjectRoot } from '$lib/server/projects';
 import { resolveSafePath } from '$lib/server/paths';
-import {
-	detectEol,
-	normalizeToLf,
-	hashContent,
-	saveTextFile,
-	type Eol
-} from '$lib/server/text-files';
+import { detectEol, normalizeToLf, hashContent, saveTextFile } from '$lib/server/text-files';
+import { parseSaveRequest, type SaveRequest } from '$lib/server/file-writes';
+import { jsonError, readJsonBody } from '$lib/server/http';
 import { MAX_EDITABLE_FILE_BYTES } from '$lib/constants';
 
 /**
@@ -85,68 +81,17 @@ export const GET: RequestHandler = async ({ url }) => {
  * has no authentication, so it must not be a general-purpose file writer.
  */
 export const PUT: RequestHandler = async ({ request }) => {
-	let body: {
-		projectId?: string;
-		path?: string;
-		range?: string;
-		content?: string;
-		eol?: string;
-		baseHash?: string;
-		force?: boolean;
-	};
+	let save: SaveRequest;
+	let range: string;
 	try {
-		body = await request.json();
+		const body = await readJsonBody<{ range?: unknown }>(request);
+		save = parseSaveRequest(body, 'saving file');
+		range = typeof body.range === 'string' ? body.range : '';
 	} catch (caught) {
-		return json(
-			{ error: `saving file: request body is not valid JSON: ${(caught as Error).message}` },
-			{ status: 400 }
-		);
+		return jsonError(caught);
 	}
 
-	const projectId = body.projectId ?? '';
-	const filePath = body.path ?? '';
-	const { content, baseHash, force = false } = body;
-	const eol = body.eol as Eol;
-
-	if (!filePath) {
-		return json({ error: 'saving file: no path was provided' }, { status: 400 });
-	}
-	if (typeof content !== 'string') {
-		return json(
-			{ error: `saving file "${filePath}": request body has no string "content" field` },
-			{ status: 400 }
-		);
-	}
-	if (content.includes('\0')) {
-		return json(
-			{ error: `saving file "${filePath}": content contains NUL bytes; refusing to write binary` },
-			{ status: 400 }
-		);
-	}
-	if (eol !== 'crlf' && eol !== 'lf') {
-		return json(
-			{ error: `saving file "${filePath}": "eol" must be "crlf" or "lf", got "${body.eol}"` },
-			{ status: 400 }
-		);
-	}
-	if (!force && typeof baseHash !== 'string') {
-		return json(
-			{ error: `saving file "${filePath}": request body has no "baseHash" and "force" is not set` },
-			{ status: 400 }
-		);
-	}
-
-	const byteSize = Buffer.byteLength(content, 'utf8');
-	if (byteSize > MAX_EDITABLE_FILE_BYTES) {
-		return json(
-			{
-				error:
-					`saving file "${filePath}": content is ${byteSize} bytes, which exceeds the ` +
-					`editor limit of ${MAX_EDITABLE_FILE_BYTES} bytes`
-			},
-			{ status: 413 }
-		);
-	}
+	const { projectId, path: filePath, content, eol, baseHash, force } = save;
 
 	let root: string;
 	try {
@@ -162,7 +107,7 @@ export const PUT: RequestHandler = async ({ request }) => {
 		return json({ error: (caught as Error).message }, { status: 403 });
 	}
 
-	const membership = checkDiffMembership(root, filePath, body.range ?? '');
+	const membership = checkDiffMembership(root, filePath, range);
 	if (!membership.allowed) {
 		return json({ error: membership.reason }, { status: 403 });
 	}
@@ -171,7 +116,7 @@ export const PUT: RequestHandler = async ({ request }) => {
 		absolutePath,
 		content,
 		eol,
-		baseHash: baseHash ?? '',
+		baseHash,
 		force
 	});
 

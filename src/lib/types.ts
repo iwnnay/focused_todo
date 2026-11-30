@@ -24,6 +24,12 @@ export type Project = {
 	createdAt: string;
 };
 
+export type ProjectChangeSummary = {
+	changedProjectIds: string[];
+	appRootChanged: boolean;
+	failures: string[];
+};
+
 export type ProjectDraft = {
 	name?: string;
 	path?: string;
@@ -45,8 +51,8 @@ export type Bookmark = {
 	createdAt: string;
 };
 
-/** How a managed server is launched. `python` → `uv run …`, `node` → `npm run dev`. */
-export type ServerType = 'python' | 'node';
+/** How a managed server is launched. `python` → `uv run …`, `node` → `npm run dev`, `yarn` → `yarn dev`. */
+export type ServerType = 'python' | 'node' | 'yarn';
 
 export type ManagedServer = {
 	id: string;

@@ -1,12 +1,12 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { readFileSync, statSync } from 'fs';
-import { join, resolve } from 'path';
 import { db } from '$lib/server/db';
 import { project } from '$lib/server/db/schema';
 import { eq } from 'drizzle-orm';
 import { parseFile } from '$lib/server/code-parser';
 import hljs from 'highlight.js';
+import { resolveSafePath } from '$lib/server/paths';
 
 export const GET: RequestHandler = async ({ url }) => {
 	const projectId = url.searchParams.get('projectId') ?? '';
@@ -23,9 +23,11 @@ export const GET: RequestHandler = async ({ url }) => {
 		}
 	}
 
-	const abs = resolve(join(root, filePath));
-	if (!abs.startsWith(resolve(root))) {
-		return json({ error: 'forbidden' }, { status: 403 });
+	let abs: string;
+	try {
+		abs = resolveSafePath(root, filePath);
+	} catch (caught) {
+		return json({ error: (caught as Error).message }, { status: 403 });
 	}
 
 	let content: string;

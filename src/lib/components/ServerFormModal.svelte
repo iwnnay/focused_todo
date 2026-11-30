@@ -21,7 +21,8 @@
 
 	const SERVER_TYPE_OPTIONS: { value: ServerType; label: string }[] = [
 		{ value: 'python', label: 'Python (uv run start_server)' },
-		{ value: 'node', label: 'Svelte / NPM (npm run dev)' }
+		{ value: 'node', label: 'Svelte / NPM (npm run dev)' },
+		{ value: 'yarn', label: 'Svelte / Yarn (yarn dev)' }
 	];
 
 	const initial = untrack(() => server);

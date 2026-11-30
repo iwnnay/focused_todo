@@ -5,9 +5,12 @@
 	import { SvelteSet, SvelteMap } from 'svelte/reactivity';
 	import { goto, invalidate } from '$app/navigation';
 	import FileEditor from '$lib/components/FileEditor.svelte';
+	import SplitResizer from '$lib/components/SplitResizer.svelte';
 	import CommitModal from '$lib/components/CommitModal.svelte';
 	import CodeSearchModal from '$lib/components/CodeSearchModal.svelte';
 	import ProjectPicker from '$lib/components/ProjectPicker.svelte';
+	import { projectChanges } from '$lib/project-changes.svelte';
+	import { DEFAULT_DIFF_RANGE } from '$lib/constants';
 	import { diffApi } from '$lib/diff-api';
 	import {
 		ABSENT_DIFF_FINGERPRINT,
@@ -44,7 +47,7 @@
 	let liveError = $state('');
 	let showLive = $state(false);
 	let fileListWidth = $state(DEFAULT_FILE_LIST_WIDTH);
-	let resizeOrigin = $state<{ x: number; width: number } | null>(null);
+	let resizingFileList = $state(false);
 
 	// Diff view features
 	let sideBySide = $state(false);
@@ -122,56 +125,7 @@
 			}
 		}
 		expandedGaps.clear();
-
-		const savedWidth = parseInt(localStorage.getItem(FILE_LIST_WIDTH_KEY) ?? '');
-		if (!isNaN(savedWidth)) {
-			fileListWidth = clampFileListWidth(savedWidth);
-		}
 	});
-
-	// ── File list width ──────────────────────────────────────
-
-	function clampFileListWidth(width: number): number {
-		return Math.min(MAX_FILE_LIST_WIDTH, Math.max(MIN_FILE_LIST_WIDTH, Math.round(width)));
-	}
-
-	function persistFileListWidth() {
-		localStorage.setItem(FILE_LIST_WIDTH_KEY, String(fileListWidth));
-	}
-
-	function startResize(event: PointerEvent) {
-		(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-		resizeOrigin = { x: event.clientX, width: fileListWidth };
-	}
-
-	function trackResize(event: PointerEvent) {
-		if (!resizeOrigin) {
-			return;
-		}
-		fileListWidth = clampFileListWidth(resizeOrigin.width + event.clientX - resizeOrigin.x);
-	}
-
-	function endResize(event: PointerEvent) {
-		if (!resizeOrigin) {
-			return;
-		}
-		(event.currentTarget as HTMLElement).releasePointerCapture(event.pointerId);
-		resizeOrigin = null;
-		persistFileListWidth();
-	}
-
-	function resizeWithKeys(event: KeyboardEvent) {
-		const step = event.shiftKey ? 40 : 10;
-		if (event.key === 'ArrowLeft') {
-			fileListWidth = clampFileListWidth(fileListWidth - step);
-		} else if (event.key === 'ArrowRight') {
-			fileListWidth = clampFileListWidth(fileListWidth + step);
-		} else {
-			return;
-		}
-		event.preventDefault();
-		persistFileListWidth();
-	}
 
 	// ── Reviewed persistence ─────────────────────────────────
 
@@ -258,6 +212,12 @@
 			checkingLive = false;
 		}
 	}
+
+	$effect(() => {
+		if (data.range === DEFAULT_DIFF_RANGE && !data.error) {
+			projectChanges.note(data.projectId, data.files.length > 0);
+		}
+	});
 
 	// Restore checkmarks whenever a diff loads; a file stays checked only if
 	// its diff content is unchanged since it was checked.
@@ -938,6 +898,7 @@
 			selectedId={selectedProjectId}
 			onSelect={selectProject}
 			defaultOption={{ label: projectLabel(data.appRoot), path: data.appRoot }}
+			showChanges
 		/>
 
 		<!-- Range input -->
@@ -1010,7 +971,7 @@
 		{/if}
 	</header>
 
-	<div class="body" class:resizing={resizeOrigin !== null}>
+	<div class="body" class:resizing={resizingFileList}>
 		<!-- Left: file list -->
 		<aside class="file-list" style="width: {fileListWidth}px">
 			<div class="filter-wrap">
@@ -1050,24 +1011,15 @@
 			</div>
 		</aside>
 
-		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-		<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-		<div
-			class="resizer"
-			class:dragging={resizeOrigin !== null}
-			role="separator"
-			aria-orientation="vertical"
-			aria-label="Resize file list"
-			aria-valuenow={fileListWidth}
-			aria-valuemin={MIN_FILE_LIST_WIDTH}
-			aria-valuemax={MAX_FILE_LIST_WIDTH}
-			tabindex="0"
-			onpointerdown={startResize}
-			onpointermove={trackResize}
-			onpointerup={endResize}
-			onpointercancel={endResize}
-			onkeydown={resizeWithKeys}
-		></div>
+		<SplitResizer
+			orientation="columns"
+			bind:value={fileListWidth}
+			bind:dragging={resizingFileList}
+			minimum={MIN_FILE_LIST_WIDTH}
+			maximum={MAX_FILE_LIST_WIDTH}
+			label="Resize file list"
+			storageKey={FILE_LIST_WIDTH_KEY}
+		/>
 
 		<!-- Right: diff view -->
 		<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
@@ -1431,22 +1383,6 @@
 		flex-direction: column;
 		background: var(--surface);
 		overflow: hidden;
-	}
-
-	.resizer {
-		flex-shrink: 0;
-		width: 5px;
-		background: var(--border);
-		cursor: col-resize;
-		touch-action: none;
-		transition: background 0.1s;
-	}
-
-	.resizer:hover,
-	.resizer:focus-visible,
-	.resizer.dragging {
-		background: var(--accent-muted);
-		outline: none;
 	}
 
 	.group-label {

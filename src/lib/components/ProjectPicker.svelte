@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { projectsManager } from '$lib/projects-manager.svelte';
+	import { appRootChangeKey, projectChanges } from '$lib/project-changes.svelte';
 	import type { Project } from '$lib/types';
 
 	let {
@@ -7,13 +8,15 @@
 		selectedId,
 		onSelect,
 		defaultOption = null,
-		placeholder = 'Select project'
+		placeholder = 'Select project',
+		showChanges = false
 	}: {
 		projects: Project[];
 		selectedId: string;
 		onSelect: (projectId: string) => void;
 		defaultOption?: { label: string; path: string } | null;
 		placeholder?: string;
+		showChanges?: boolean;
 	} = $props();
 
 	let open = $state(false);
@@ -33,6 +36,15 @@
 		}
 	};
 
+	const toggle = () => {
+		open = !open;
+		if (open && showChanges) {
+			void projectChanges.refresh();
+		}
+	};
+
+	const isChanged = (projectId: string): boolean => showChanges && projectChanges.has(projectId);
+
 	const manage = () => {
 		open = false;
 		projectsManager.show(selectedId || null);
@@ -49,7 +61,7 @@
 	<button
 		class="picker-btn"
 		class:open
-		onclick={() => (open = !open)}
+		onclick={toggle}
 		title={buttonTitle}
 		aria-haspopup="listbox"
 		aria-expanded={open}
@@ -68,7 +80,12 @@
 					aria-selected={!selectedId}
 					onclick={() => choose('')}
 				>
-					<span class="option-name">{defaultOption.label}</span>
+					<span class="option-name"
+						>{defaultOption.label}{#if isChanged(appRootChangeKey)}<span
+								class="option-changed"
+								title="Has uncommitted changes">*</span
+							>{/if}</span
+					>
 					<span class="option-path">{defaultOption.path}</span>
 				</button>
 				{#if projects.length > 0}<div class="picker-divider"></div>{/if}
@@ -82,7 +99,12 @@
 					aria-selected={entry.id === selectedId}
 					onclick={() => choose(entry.id)}
 				>
-					<span class="option-name">{entry.name}</span>
+					<span class="option-name"
+						>{entry.name}{#if isChanged(entry.id)}<span
+								class="option-changed"
+								title="Has uncommitted changes">*</span
+							>{/if}</span
+					>
 					<span class="option-path">{entry.path}</span>
 				</button>
 			{/each}
@@ -178,6 +200,12 @@
 		color: var(--text-2);
 		font-size: 0.82rem;
 		font-weight: 600;
+	}
+
+	.option-changed {
+		margin-left: 0.3rem;
+		color: var(--accent);
+		font-weight: 700;
 	}
 
 	.picker-option.active .option-name {

@@ -57,6 +57,27 @@ describe('detectServer', () => {
 		expect(detection).toMatchObject({ serverType: 'node', markers: ['package.json'] });
 	});
 
+	it('detects a yarn project when a yarn.lock sits beside the package.json', async () => {
+		const directory = await makeProject('yarn-app', ['package.json', 'yarn.lock']);
+		const detection = await detectServer(directory);
+
+		expect(detection).toMatchObject({
+			serverType: 'yarn',
+			markers: ['package.json', 'yarn.lock']
+		});
+	});
+
+	it('still prefers python over a yarn project', async () => {
+		const directory = await makeProject('hybrid-yarn', [
+			'pyproject.toml',
+			'package.json',
+			'yarn.lock'
+		]);
+		const detection = await detectServer(directory);
+
+		expect(detection.serverType).toBe('python');
+	});
+
 	it('prefers python when a project carries both markers', async () => {
 		const directory = await makeProject('hybrid', ['pyproject.toml', 'package.json']);
 		const detection = await detectServer(directory);

@@ -43,6 +43,17 @@ export async function route<T>(
 	}
 }
 
+export const requireJsonRequest = (request: Request, operation: string): void => {
+	const contentType = request.headers.get('content-type') ?? '';
+	if (!contentType.toLowerCase().startsWith('application/json')) {
+		throw new ApiError(
+			`${operation}: requests that change files must be sent as application/json, ` +
+				`but this one was ${JSON.stringify(contentType || '(no content type)')}`,
+			415
+		);
+	}
+};
+
 export async function readJsonBody<T>(request: Request): Promise<T> {
 	try {
 		return (await request.json()) as T;
