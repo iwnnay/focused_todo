@@ -1,4 +1,6 @@
 <script lang="ts">
+	import AppMenu from '$lib/components/AppMenu.svelte';
+	import ServersButton from '$lib/components/ServersButton.svelte';
 	import { onMount, tick, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -366,7 +368,7 @@
 
 <div class="ide-page">
 	<header class="topbar">
-		<span class="page-title">IDE</span>
+		<AppMenu />
 		<ProjectPicker
 			projects={data.projects}
 			selectedId={projectId}
@@ -473,6 +475,7 @@
 				</div>
 			{/if}
 		</div>
+		<ServersButton />
 	</header>
 
 	{#if data.projects.length === 0}
@@ -598,14 +601,6 @@
 		background: var(--surface);
 		flex-shrink: 0;
 		min-height: 46px;
-	}
-
-	.page-title {
-		font-size: 0.875rem;
-		font-weight: 600;
-		color: var(--text-muted);
-		letter-spacing: 0.05em;
-		text-transform: uppercase;
 	}
 
 	.spacer {

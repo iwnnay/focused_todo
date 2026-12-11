@@ -1,4 +1,6 @@
 <script lang="ts">
+	import AppMenu from '$lib/components/AppMenu.svelte';
+	import ServersButton from '$lib/components/ServersButton.svelte';
 	type DiffChunk = { val: string; op: 'eq' | 'del' | 'ins' };
 
 	let leftText = $state('');
@@ -103,7 +105,7 @@
 
 <div class="page">
 	<header class="topbar">
-		<span class="topbar-label">Compare</span>
+		<AppMenu />
 		<div class="topbar-actions">
 			{#if truncated}
 				<span class="trunc-badge" title="Input truncated to {MAX_TOKENS} tokens per side"
@@ -111,6 +113,7 @@
 				>
 			{/if}
 			<button class="compare-btn" onclick={compare}>Compare</button>
+			<ServersButton />
 		</div>
 	</header>
 
@@ -170,14 +173,6 @@
 		background: var(--bg-2);
 		border-bottom: 1px solid var(--border);
 		flex-shrink: 0;
-	}
-
-	.topbar-label {
-		font-size: 0.6875rem;
-		font-weight: 600;
-		text-transform: uppercase;
-		letter-spacing: 0.08em;
-		color: var(--text-ghost);
 	}
 
 	.topbar-actions {

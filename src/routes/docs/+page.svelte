@@ -1,4 +1,6 @@
 <script lang="ts">
+	import AppMenu from '$lib/components/AppMenu.svelte';
+	import ServersButton from '$lib/components/ServersButton.svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { untrack } from 'svelte';
 	import type { PageData } from './$types';
@@ -155,7 +157,7 @@
 <div class="docs-page">
 	<!-- Top bar -->
 	<header class="topbar">
-		<span class="page-title">Docs</span>
+		<AppMenu />
 		<ProjectPicker
 			projects={data.projects}
 			selectedId={projectId}
@@ -182,6 +184,7 @@
 				</button>
 			</div>
 		{/if}
+		<ServersButton />
 	</header>
 
 	<div class="body">
@@ -456,15 +459,6 @@
 		flex-shrink: 0;
 		min-height: 48px;
 		flex-wrap: wrap;
-	}
-
-	.page-title {
-		font-size: 0.875rem;
-		font-weight: 600;
-		color: var(--text-muted);
-		letter-spacing: 0.05em;
-		text-transform: uppercase;
-		flex-shrink: 0;
 	}
 
 	.file-breadcrumb {

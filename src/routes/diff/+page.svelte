@@ -1,4 +1,6 @@
 <script lang="ts">
+	import AppMenu from '$lib/components/AppMenu.svelte';
+	import ServersButton from '$lib/components/ServersButton.svelte';
 	import type { PageData } from './$types';
 	import type { DiffFile, DiffLine } from '$lib/server/git';
 	import { untrack, onMount, tick } from 'svelte';
@@ -891,7 +893,7 @@
 <div class="page">
 	<!-- Top bar -->
 	<header class="topbar">
-		<span class="topbar-label">Diff</span>
+		<AppMenu />
 
 		<ProjectPicker
 			projects={data.projects}
@@ -969,6 +971,7 @@
 		{#if liveError}
 			<span class="error-badge" title={liveError}>Check failed</span>
 		{/if}
+		<ServersButton />
 	</header>
 
 	<div class="body" class:resizing={resizingFileList}>
@@ -1257,15 +1260,6 @@
 		flex-shrink: 0;
 		z-index: 41;
 		position: relative;
-	}
-
-	.topbar-label {
-		font-size: 0.6875rem;
-		font-weight: 600;
-		text-transform: uppercase;
-		letter-spacing: 0.08em;
-		color: var(--text-ghost);
-		flex-shrink: 0;
 	}
 
 	.body {

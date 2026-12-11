@@ -1,4 +1,6 @@
 <script lang="ts">
+	import AppMenu from '$lib/components/AppMenu.svelte';
+	import ServersButton from '$lib/components/ServersButton.svelte';
 	import type { PageData } from './$types';
 	import type { Bookmark, BookmarkFolder, BookmarkDraft } from '$lib/types';
 	import { untrack } from 'svelte';
@@ -72,8 +74,11 @@
 
 <div class="page">
 	<header class="page-header">
-		<h1 class="page-title">Bookmarks</h1>
-		<button class="add-folder-btn" onclick={() => (showAddFolder = true)}>+ Folder</button>
+		<AppMenu />
+		<div class="header-actions">
+			<button class="add-folder-btn" onclick={() => (showAddFolder = true)}>+ Folder</button>
+			<ServersButton />
+		</div>
 	</header>
 
 	{#if showAddFolder}
@@ -138,18 +143,17 @@
 		min-height: 100dvh;
 	}
 
+	.header-actions {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
 	.page-header {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
 		margin-bottom: 1.5rem;
-	}
-
-	.page-title {
-		font-size: 1.125rem;
-		font-weight: 600;
-		color: var(--text);
-		letter-spacing: -0.01em;
 	}
 
 	.add-folder-btn {

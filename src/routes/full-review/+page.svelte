@@ -1,4 +1,6 @@
 <script lang="ts">
+	import AppMenu from '$lib/components/AppMenu.svelte';
+	import ServersButton from '$lib/components/ServersButton.svelte';
 	import type { PageData } from './$types';
 	import type { FullReviewFile, FullReviewState, ReviewStatus } from '$lib/server/full-review';
 	import { api } from '$lib/api';
@@ -182,7 +184,7 @@
 <div class="page">
 	<header class="topbar">
 		<div class="title-block">
-			<h1>Full Review</h1>
+			<AppMenu />
 			<span>Long-running codebase review</span>
 		</div>
 		<ProjectPicker projects={data.projects} selectedId={data.projectId} onSelect={selectProject} />
@@ -195,6 +197,7 @@
 		<button class="button primary" onclick={poll} disabled={!review.directories.length || !!busy}>
 			{busy === 'poll' ? 'Checking…' : 'Check for updates'}
 		</button>
+		<ServersButton />
 	</header>
 
 	{#if showSettings}
@@ -320,14 +323,8 @@
 	}
 	.title-block {
 		display: flex;
-		align-items: baseline;
+		align-items: center;
 		gap: 0.65rem;
-	}
-	h1 {
-		font-size: 0.9rem;
-		text-transform: uppercase;
-		letter-spacing: 0.07em;
-		color: var(--text-muted);
 	}
 	.title-block span {
 		font-size: 0.75rem;

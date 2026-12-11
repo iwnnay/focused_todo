@@ -1,10 +1,10 @@
 <script lang="ts">
 	import type { Note } from '$lib/types';
-	import { untrack, onDestroy } from 'svelte';
+	import { untrack, onDestroy, type Snippet } from 'svelte';
 	import { browser } from '$app/environment';
 	import NoteEditor from './NoteEditor.svelte';
 
-	let { initialNotes }: { initialNotes: Note[] } = $props();
+	let { initialNotes, headerEnd }: { initialNotes: Note[]; headerEnd?: Snippet } = $props();
 
 	let notes = $state<Note[]>(untrack(() => initialNotes));
 
@@ -276,6 +276,7 @@
 			<button class="close-all-btn" onclick={closeAll}>Close all</button>
 		{/if}
 		<button class="new-btn" onclick={createNote}>+ New</button>
+		{@render headerEnd?.()}
 	</header>
 
 	<div class="editors-container">

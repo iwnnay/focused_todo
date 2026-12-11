@@ -1,6 +1,5 @@
 <script lang="ts">
 	import favicon from '$lib/assets/favicon.svg';
-	import NavDrawer from '$lib/components/NavDrawer.svelte';
 	import ProjectsModal from '$lib/components/ProjectsModal.svelte';
 	import { projectsManager } from '$lib/projects-manager.svelte';
 
@@ -13,7 +12,6 @@
 </svelte:head>
 
 {@render children()}
-<NavDrawer />
 
 {#if projectsManager.open}
 	<ProjectsModal onClose={projectsManager.hide} />

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import AppMenu from '$lib/components/AppMenu.svelte';
+	import ServersButton from '$lib/components/ServersButton.svelte';
 	import Clock from '$lib/components/Clock.svelte';
 	import ReminderModal from '$lib/components/ReminderModal.svelte';
 	import TodoList from '$lib/components/TodoList.svelte';
@@ -11,13 +13,18 @@
 
 <div class="dashboard">
 	<aside class="left-col">
+		<AppMenu />
 		<Clock />
 		<button class="reminder-btn" onclick={() => (reminderOpen = true)}>Reminder</button>
 		<TodoList initialTodos={data.todos} />
 	</aside>
 
 	<main class="right-col">
-		<NotesPanel initialNotes={data.notes} />
+		<NotesPanel initialNotes={data.notes}>
+			{#snippet headerEnd()}
+				<ServersButton />
+			{/snippet}
+		</NotesPanel>
 	</main>
 </div>
 
